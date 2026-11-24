@@ -66,7 +66,7 @@ usersRoutes.post('/', async (c) => {
       email,
       name: parsed.data.name,
       passwordHash: await hashPassword(parsed.data.password),
-      role: parsed.data.role === 'ADMIN' ? Role.ADMIN : Role.EDITOR,
+      role: Role[parsed.data.role ?? 'EDITOR'],
     },
   })
 
@@ -104,7 +104,7 @@ usersRoutes.patch('/:id', async (c) => {
 
   if (parsed.data.name !== undefined) data.name = parsed.data.name
   if (parsed.data.role !== undefined) {
-    data.role = parsed.data.role === 'ADMIN' ? Role.ADMIN : Role.EDITOR
+    data.role = Role[parsed.data.role]
   }
 
   if (parsed.data.password) {

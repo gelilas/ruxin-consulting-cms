@@ -1,11 +1,13 @@
 import { ExternalLink, LogOut, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AnalyticsDashboard } from './analytics'
+import { ApplicationsInbox, RecruitmentSettingsEditor } from './applications'
 import { api } from './api'
 import {
   AboutEditor,
   // AssistantEditor, // Chatbot editor paused until the chatbot is re-enabled.
   CareersEditor,
+  EventsEditor,
   ClientsEditor,
   WhyEditor,
   CompanyEditor,
@@ -145,15 +147,20 @@ function Editor({
 }) {
   const toast = useToast()
   const copy = useCmsCopy()
-  const [section, setSection] = useState<NavId>('company')
+  const [section, setSection] = useState<NavId>(user.role === 'HR' ? 'applications' : 'company')
   const [content, setContent] = useState<SiteContent | null>(null)
   const [contentLocale, setContentLocale] = useState<ContentLocale | null>(null)
   const [pending, setPending] = useState(false)
   const [dirty, setDirty] = useState(false)
 
   const isAdmin = user.role === 'ADMIN'
+  const isHrOnly = user.role === 'HR'
   const isUsers = section === 'users'
   const isAnalytics = section === 'analytics'
+  // Screens backed by their own API, not the site content document.
+  const isApplications = section === 'applications'
+  const isRecruitment = section === 'recruitment'
+  const isStandalone = isUsers || isAnalytics || isApplications || isRecruitment
 
   const changeLocale = (next: ContentLocale) => {
     if (next === locale) return
@@ -173,7 +180,7 @@ function Editor({
   }
 
   useEffect(() => {
-    if (isUsers || isAnalytics) return
+    if (isStandalone) return
     let active = true
     setContent(null)
     setContentLocale(null)
@@ -190,7 +197,7 @@ function Editor({
     return () => {
       active = false
     }
-  }, [isUsers, isAnalytics, locale, toast, copy.couldNotLoad])
+  }, [isStandalone, locale, toast, copy.couldNotLoad])
 
   const update = (next: SiteContent) => {
     setContent(next)
@@ -217,7 +224,13 @@ function Editor({
     onLogout()
   }
 
-  const title = isUsers ? copy.users : copy.sectionLabels[section as SectionId]
+  const title = isUsers
+    ? copy.users
+    : isApplications
+      ? 'Job applications'
+      : isRecruitment
+        ? 'Recruitment settings'
+        : copy.sectionLabels[section as SectionId]
 
   const navClass = (active: boolean) =>
     `flex items-center gap-2.5 rounded-md px-3 py-2 text-left text-sm whitespace-nowrap transition-colors md:w-full ${
@@ -263,7 +276,7 @@ function Editor({
               <LogOut className="size-3.5" />
               <span className="hidden sm:inline">{copy.signOut}</span>
             </button>
-            {!isUsers && !isAnalytics ? (
+            {!isStandalone ? (
               <button
                 type="button"
                 onClick={save}
@@ -282,7 +295,13 @@ function Editor({
         <nav className="flex gap-1 overflow-x-auto px-3 py-3 md:block md:px-3 md:py-5">
           {/* Investment intelligence is hidden: the public website no longer shows that section. */}
           <p className="mb-2 hidden px-3 font-mono text-[10px] uppercase tracking-[0.22em] text-mute md:block">{copy.pages}</p>
-          {sections.filter(([id]) => id !== 'investment').map(([id, label]) => (
+          {sections
+            .filter(([id]) => id !== 'investment')
+            // Recruitment settings hold email addresses, so admin only.
+            .filter(([id]) => (id === 'recruitment' ? isAdmin : true))
+            // An HR user only ever sees the applications inbox.
+            .filter(([id]) => (isHrOnly ? id === 'applications' : true))
+            .map(([id, label]) => (
             <button key={id} type="button" onClick={() => setSection(id)} className={navClass(section === id)}>
               <span className={`size-1.5 shrink-0 rounded-full ${section === id ? 'bg-ruxin' : 'bg-transparent'}`} aria-hidden="true" />
               {copy.sectionLabels[id] || label}
@@ -308,6 +327,10 @@ function Editor({
           <UsersAdmin currentUser={user} />
         ) : isAnalytics ? (
           <AnalyticsDashboard />
+        ) : isApplications ? (
+          <ApplicationsInbox onAuthLost={onAuthLost} />
+        ) : isRecruitment ? (
+          <RecruitmentSettingsEditor onAuthLost={onAuthLost} />
         ) : !content || contentLocale !== locale ? (
           <p className="font-mono text-[11px] uppercase tracking-[0.18em] text-mute">{copy.loadingContent}</p>
         ) : (
@@ -328,7 +351,7 @@ function UsersAdmin({ currentUser }: { currentUser: CmsUser }) {
     email: '',
     name: '',
     password: '',
-    role: 'EDITOR' as 'ADMIN' | 'EDITOR',
+    role: 'EDITOR' as 'ADMIN' | 'EDITOR' | 'HR',
   })
 
   const load = () =>
@@ -384,9 +407,10 @@ function UsersAdmin({ currentUser }: { currentUser: CmsUser }) {
           <select
             className="mt-1.5 w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ruxin"
             value={form.role}
-            onChange={(event) => setForm((prev) => ({ ...prev, role: event.target.value as 'ADMIN' | 'EDITOR' }))}
+            onChange={(event) => setForm((prev) => ({ ...prev, role: event.target.value as 'ADMIN' | 'EDITOR' | 'HR' }))}
           >
             <option value="EDITOR">{copy.editor}</option>
+            <option value="HR">HR (job applications only)</option>
             <option value="ADMIN">{copy.adminRole}</option>
           </select>
         </label>

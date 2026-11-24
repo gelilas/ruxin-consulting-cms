@@ -120,6 +120,83 @@ export function ImageField({
   )
 }
 
+/**
+ * Upload or clear a video. Paired with an ImageField elsewhere in the same
+ * editor: when a video is set the website plays it and uses the image as the
+ * poster frame, so both can be filled at once.
+ */
+export function VideoField({
+  label,
+  value,
+  onChange,
+  hint,
+}: {
+  label: string
+  value: string
+  onChange: (value: string) => void
+  hint?: string
+}) {
+  const copy = useCmsCopy()
+  const [pending, setPending] = useState(false)
+  const [error, setError] = useState('')
+
+  const upload = async (file: File | undefined) => {
+    if (!file) return
+    setPending(true)
+    setError('')
+    try {
+      onChange(await api.upload(file))
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not upload video.')
+    } finally {
+      setPending(false)
+    }
+  }
+
+  return (
+    <div className="block text-sm">
+      <span className="font-medium">{copy.label(label)}</span>
+      {hint ? <span className="mt-0.5 block text-xs text-mute">{copy.hint(hint)}</span> : null}
+      <div className="mt-1.5 flex items-center gap-4">
+        <div className="flex h-20 w-32 shrink-0 items-center justify-center overflow-hidden border border-ink/10 bg-black">
+          {value ? (
+            <video src={previewSrc(value)} className="size-full object-cover" muted playsInline preload="metadata" />
+          ) : (
+            <span className="px-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-mute">No video</span>
+          )}
+        </div>
+        <div className="flex flex-col items-start gap-2">
+          <label className="inline-flex h-10 cursor-pointer items-center rounded-full border border-ruxin px-4 text-sm font-medium text-ruxin transition-colors hover:bg-ruxin hover:text-white">
+            {pending ? copy.uiLabels['Uploading…'] : value ? 'Replace video' : 'Upload video'}
+            <input
+              type="file"
+              accept="video/mp4,video/webm,video/quicktime"
+              className="sr-only"
+              disabled={pending}
+              onChange={(event) => {
+                const file = event.target.files?.[0]
+                event.target.value = ''
+                void upload(file)
+              }}
+            />
+          </label>
+          {value ? (
+            <button type="button" onClick={() => onChange('')} className="text-xs text-mute transition-colors hover:text-ruxin">
+              {copy.uiLabels.Remove}
+            </button>
+          ) : null}
+        </div>
+      </div>
+      <p className="mt-1.5 text-xs text-mute">
+        {pending
+          ? 'Uploading — keep this tab open until it finishes.'
+          : 'MP4 or WEBM, up to 100 MB. Compress before uploading: visitors download this.'}
+      </p>
+      {error ? <p className="mt-1.5 text-xs text-ruxin">{error}</p> : null}
+    </div>
+  )
+}
+
 export function Lines({
   label,
   value,

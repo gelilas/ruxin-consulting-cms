@@ -1,4 +1,13 @@
-import type { AnalyticsSummary, CmsUser, SiteContent } from './types'
+import type {
+  AnalyticsSummary,
+  ApplicationsResponse,
+  ApplicationStatus,
+  CmsUser,
+  JobApplication,
+  RecruitmentSettings,
+  RecruitmentSettingsResponse,
+  SiteContent,
+} from './types'
 
 const TOKEN_KEY = 'cms_jwt'
 
@@ -106,12 +115,31 @@ export const api = {
     }
     return data.url
   },
+  applications: (filter: { status?: ApplicationStatus; jobId?: string } = {}) => {
+    const params = new URLSearchParams()
+    if (filter.status) params.set('status', filter.status)
+    if (filter.jobId) params.set('jobId', filter.jobId)
+    const query = params.toString()
+    return request<ApplicationsResponse>(`/api/applications${query ? `?${query}` : ''}`)
+  },
+  updateApplication: (id: string, body: { status?: ApplicationStatus; notes?: string }) =>
+    request<{ application: JobApplication }>(`/api/applications/${id}`, {
+      method: 'PATCH',
+      body: JSON.stringify(body),
+    }),
+  deleteApplication: (id: string) => request(`/api/applications/${id}`, { method: 'DELETE' }),
+  recruitmentSettings: () => request<RecruitmentSettingsResponse>('/api/settings/recruitment'),
+  saveRecruitmentSettings: (settings: RecruitmentSettings) =>
+    request<RecruitmentSettingsResponse>('/api/settings/recruitment', {
+      method: 'PUT',
+      body: JSON.stringify(settings),
+    }),
   users: () => request<UsersResponse>('/api/users'),
-  createUser: (body: { email: string; name: string; password: string; role?: 'ADMIN' | 'EDITOR' }) =>
+  createUser: (body: { email: string; name: string; password: string; role?: 'ADMIN' | 'EDITOR' | 'HR' }) =>
     request<{ user: CmsUser }>('/api/users', { method: 'POST', body: JSON.stringify(body) }),
   updateUser: (
     id: string,
-    body: { name?: string; role?: 'ADMIN' | 'EDITOR'; password?: string; currentPassword?: string },
+    body: { name?: string; role?: 'ADMIN' | 'EDITOR' | 'HR'; password?: string; currentPassword?: string },
   ) => request<{ user: CmsUser }>(`/api/users/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
   deleteUser: (id: string) => request(`/api/users/${id}`, { method: 'DELETE' }),
 }

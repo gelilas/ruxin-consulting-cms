@@ -59,7 +59,7 @@ export const passwordSchema = z
   .min(10, 'Password must be at least 10 characters.')
   .max(128, 'Password is too long.')
 
-export const roleSchema = z.enum(['ADMIN', 'EDITOR'])
+export const roleSchema = z.enum(['ADMIN', 'EDITOR', 'HR'])
 
 export const pageSlugSchema = z
   .string()

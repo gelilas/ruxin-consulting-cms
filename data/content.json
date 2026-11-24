@@ -27,6 +27,14 @@
       "href": "#team"
     },
     {
+      "label": "Events",
+      "href": "/events"
+    },
+    {
+      "label": "Careers",
+      "href": "/careers"
+    },
+    {
       "label": "Clients",
       "href": "#clients"
     },
@@ -43,6 +51,7 @@
     ],
     "body": "Ruxin Consulting is an Ethiopia-based FDI consulting firm committed to simplifying the way businesses establish, operate, and grow in Ethiopia.",
     "image": "/profile/hero.jpg",
+    "video": "",
     "primaryCta": {
       "label": "Explore Our Services",
       "href": "#services"
@@ -125,7 +134,8 @@
         "Licensing",
         "Government liaison"
       ],
-      "image": "/profile/consulting-team.jpg"
+      "image": "/profile/consulting-team.jpg",
+      "video": ""
     },
     {
       "id": "logistics",
@@ -144,7 +154,8 @@
         "Regulatory coordination",
         "Clearance"
       ],
-      "image": "/profile/customs-port.jpg"
+      "image": "/profile/customs-port.jpg",
+      "video": ""
     },
     {
       "id": "finance",
@@ -163,7 +174,8 @@
         "Local regulations",
         "Financial documentation"
       ],
-      "image": "/profile/finance-lead.jpg"
+      "image": "/profile/finance-lead.jpg",
+      "video": ""
     },
     {
       "id": "recruitment",
@@ -182,7 +194,8 @@
         "Recruitment coordination",
         "Team building"
       ],
-      "image": "/profile/recruitment-team.jpg"
+      "image": "/profile/recruitment-team.jpg",
+      "video": ""
     },
     {
       "id": "legal",
@@ -201,7 +214,8 @@
         "Contracts",
         "Regulatory requirements"
       ],
-      "image": "/profile/legal-advisor.jpg"
+      "image": "/profile/legal-advisor.jpg",
+      "video": ""
     }
   ],
   "clients": [
@@ -556,6 +570,46 @@
           "Precise, clear written communication",
           "Business-minded approach to legal advice"
         ]
+      }
+    ]
+  },
+  "events": {
+    "eyebrow": "Events",
+    "headline": [
+      "Where we convene",
+      "investors and partners."
+    ],
+    "body": "Briefings, roundtables and site visits that connect international investors with the people shaping business in Ethiopia.",
+    "items": [
+      {
+        "id": "addis-investment-briefing",
+        "title": "Addis Investment Briefing",
+        "date": "2026-03-12",
+        "endDate": "",
+        "time": "09:00 – 13:00 EAT",
+        "location": "Hyatt Regency, Addis Ababa",
+        "category": "Briefing",
+        "summary": "A half-day briefing on incentives, licensing and the practical steps to establishing a presence in Ethiopia.",
+        "description": "Our investment team walks through the current regulatory landscape, the incentives available by sector, and the licensing path from first application to operating permit. The session closes with an open clinic where you can put your own case to our consultants.",
+        "image": "/profile/consulting-team.jpg",
+        "video": "",
+        "registerUrl": "#contact",
+        "registerLabel": "Request an invitation"
+      },
+      {
+        "id": "manufacturing-site-visit",
+        "title": "Industrial Park Site Visit",
+        "date": "2026-04-24",
+        "endDate": "",
+        "time": "08:30 – 16:00 EAT",
+        "location": "Hawassa Industrial Park",
+        "category": "Site visit",
+        "summary": "A guided day inside one of Ethiopia’s flagship industrial parks, with park management and current tenants.",
+        "description": "See the facilities, utilities and logistics corridors first hand, meet park management, and hear directly from manufacturers already operating on site about what the first eighteen months actually involved.",
+        "image": "/profile/customs-port.jpg",
+        "video": "",
+        "registerUrl": "#contact",
+        "registerLabel": "Reserve a place"
       }
     ]
   },

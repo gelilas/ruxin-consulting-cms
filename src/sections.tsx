@@ -1,5 +1,5 @@
 import type { SiteContent } from './types'
-import { AddButton, Card, Field, ImageField, Lines, slug } from './ui'
+import { AddButton, Card, Field, ImageField, Lines, VideoField, slug } from './ui'
 
 function move<T>(items: T[], index: number, direction: -1 | 1) {
   const next = index + direction
@@ -83,6 +83,7 @@ export function HeroEditor({ content, onChange }: { content: SiteContent; onChan
       <Lines label="Headline" value={hero.headline} onChange={(headline) => set({ headline })} hint="Each line of the headline." />
       <Field label="Body" value={hero.body} onChange={(body) => set({ body })} multiline />
       <ImageField label="Image" value={hero.image} onChange={(image) => set({ image })} />
+      <VideoField label="Background video (optional)" value={hero.video} onChange={(video) => set({ video })} hint="Plays behind the headline. The image above stays as the poster frame and the fallback." />
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Primary button" value={hero.primaryCta.label} onChange={(label) => set({ primaryCta: { ...hero.primaryCta, label } })} />
         <Field label="Primary link" value={hero.primaryCta.href} onChange={(href) => set({ primaryCta: { ...hero.primaryCta, href } })} />
@@ -170,6 +171,7 @@ export function ServicesEditor({ content, onChange }: { content: SiteContent; on
           <Lines label="Concept" value={service.concept} onChange={(concept) => set(services.map((item, i) => (i === index ? { ...item, concept } : item)))} />
           <Lines label="Capabilities" value={service.capabilities} onChange={(capabilities) => set(services.map((item, i) => (i === index ? { ...item, capabilities } : item)))} />
           <ImageField label="Image" value={service.image} onChange={(image) => set(services.map((item, i) => (i === index ? { ...item, image } : item)))} />
+          <VideoField label="Video (optional)" value={service.video} onChange={(video) => set(services.map((item, i) => (i === index ? { ...item, video } : item)))} hint="Plays in the card instead of the image. The image is used as the poster frame." />
         </Card>
       ))}
       <AddButton
@@ -186,6 +188,7 @@ export function ServicesEditor({ content, onChange }: { content: SiteContent; on
               description: '',
               capabilities: [],
               image: '/profile/vision.jpg',
+              video: '',
             },
           ])
         }
@@ -427,6 +430,81 @@ export function AssistantEditor({ content, onChange }: { content: SiteContent; o
     <div className="grid gap-4">
       <Field label="Welcome message" value={assistant.welcome} onChange={(welcome) => set({ welcome })} multiline />
       <Lines label="Suggestions" value={assistant.suggestions} onChange={(suggestions) => set({ suggestions })} />
+    </div>
+  )
+}
+
+export function EventsEditor({ content, onChange }: { content: SiteContent; onChange: (content: SiteContent) => void }) {
+  const events = content.events
+  const set = (patch: Partial<SiteContent['events']>) => onChange({ ...content, events: { ...events, ...patch } })
+  const setItems = (items: SiteContent['events']['items']) => set({ items })
+
+  return (
+    <div className="grid gap-4">
+      <Field label="Eyebrow" value={events.eyebrow} onChange={(eyebrow) => set({ eyebrow })} />
+      <Lines label="Headline" value={events.headline} onChange={(headline) => set({ headline })} hint="Each line of the headline." />
+      <Field label="Body" value={events.body} onChange={(body) => set({ body })} multiline />
+
+      <div className="grid gap-3">
+        {events.items.map((item, index) => {
+          const update = (patch: Partial<(typeof events.items)[number]>) =>
+            setItems(events.items.map((entry, i) => (i === index ? { ...entry, ...patch } : entry)))
+          return (
+            <Card
+              key={item.id}
+              title={`${item.date} — ${item.title}`}
+              onRemove={() => setItems(events.items.filter((_, i) => i !== index))}
+              onUp={() => setItems(move(events.items, index, -1))}
+              onDown={() => setItems(move(events.items, index, 1))}
+            >
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Title" value={item.title} onChange={(title) => update({ title })} />
+                <Field label="Id" value={item.id} onChange={(id) => update({ id: slug(id) })} hint="Used in the page address: /events/your-id" />
+              </div>
+              <div className="grid gap-4 md:grid-cols-3">
+                <Field label="Date" value={item.date} onChange={(date) => update({ date })} hint="YYYY-MM-DD" />
+                <Field label="End date (optional)" value={item.endDate} onChange={(endDate) => update({ endDate })} hint="YYYY-MM-DD for multi-day events." />
+                <Field label="Time" value={item.time} onChange={(time) => update({ time })} hint="e.g. 09:00 - 13:00 EAT" />
+              </div>
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Location" value={item.location} onChange={(location) => update({ location })} />
+                <Field label="Category" value={item.category} onChange={(category) => update({ category })} hint="Briefing, Roundtable, Site visit..." />
+              </div>
+              <Field label="Summary" value={item.summary} onChange={(summary) => update({ summary })} multiline hint="Shown on the event card." />
+              <Field label="Description" value={item.description} onChange={(description) => update({ description })} multiline hint="Full detail. Blank lines start a new paragraph." />
+              <ImageField label="Image" value={item.image} onChange={(image) => update({ image })} />
+              <VideoField label="Video (optional)" value={item.video} onChange={(video) => update({ video })} hint="Plays instead of the image. The image is used as the poster frame." />
+              <div className="grid gap-4 md:grid-cols-2">
+                <Field label="Register link" value={item.registerUrl} onChange={(registerUrl) => update({ registerUrl })} hint="A full URL, or #contact to point at the contact form." />
+                <Field label="Register button text" value={item.registerLabel} onChange={(registerLabel) => update({ registerLabel })} />
+              </div>
+            </Card>
+          )
+        })}
+        <AddButton
+          label="Add event"
+          onClick={() =>
+            setItems([
+              ...events.items,
+              {
+                id: `event-${events.items.length + 1}`,
+                title: 'New event',
+                date: new Date().toISOString().slice(0, 10),
+                endDate: '',
+                time: '',
+                location: 'Addis Ababa',
+                category: 'Briefing',
+                summary: '',
+                description: '',
+                image: '',
+                video: '',
+                registerUrl: '#contact',
+                registerLabel: 'Register',
+              },
+            ])
+          }
+        />
+      </div>
     </div>
   )
 }

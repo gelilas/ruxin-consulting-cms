@@ -8,8 +8,10 @@ import { cors } from 'hono/cors'
 import { openApiDocument } from './openapi'
 import { authRoutes } from './routes/auth'
 import { analyticsRoutes } from './routes/analytics'
+import { applicationRoutes } from './routes/applications'
 import { contentRoutes } from './routes/content'
 import { pagesRoutes } from './routes/pages'
+import { settingsRoutes } from './routes/settings'
 import { uploadRoutes } from './routes/uploads'
 import { usersRoutes } from './routes/users'
 import type { AppVariables } from './middleware'
@@ -51,6 +53,8 @@ app.route('/api/analytics', analyticsRoutes)
 app.route('/api/content', contentRoutes)
 app.route('/api/users', usersRoutes)
 app.route('/api/pages', pagesRoutes)
+app.route('/api/applications', applicationRoutes)
+app.route('/api/settings', settingsRoutes)
 
 const port = Number(process.env.API_PORT || 4001)
 

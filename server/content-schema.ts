@@ -27,6 +27,8 @@ export const siteContentSchema = z.object({
     headline: z.array(z.string()),
     body: z.string(),
     image: z.string(),
+    /** Optional background video. When set it replaces the image; image stays as the poster. */
+    video: z.string(),
     primaryCta: linkSchema,
     secondaryCta: linkSchema,
   }),
@@ -60,6 +62,8 @@ export const siteContentSchema = z.object({
       description: z.string(),
       capabilities: z.array(z.string()),
       image: z.string(),
+      /** Optional card video. When set it replaces the image; image stays as the poster. */
+      video: z.string(),
     }),
   ),
   clients: z.array(
@@ -137,6 +141,29 @@ export const siteContentSchema = z.object({
       }),
     ),
   }),
+  events: z.object({
+    eyebrow: z.string(),
+    headline: z.array(z.string()),
+    body: z.string(),
+    items: z.array(
+      z.object({
+        id: z.string(),
+        title: z.string(),
+        /** ISO date (YYYY-MM-DD). Drives upcoming/past grouping on the site. */
+        date: z.string(),
+        endDate: z.string(),
+        time: z.string(),
+        location: z.string(),
+        category: z.string(),
+        summary: z.string(),
+        description: z.string(),
+        image: z.string(),
+        video: z.string(),
+        registerUrl: z.string(),
+        registerLabel: z.string(),
+      }),
+    ),
+  }),
   insightCategories: z.array(z.string()),
   insights: z.array(
     z.object({
@@ -167,6 +194,7 @@ export const CONTENT_SECTIONS = [
   'investmentIntelligence',
   'team',
   'careers',
+  'events',
   'insightCategories',
   'insights',
   'assistant',

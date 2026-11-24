@@ -10,6 +10,8 @@ datasource db {
 enum Role {
   ADMIN
   EDITOR
+  /// Sees job applications and nothing else in the editor.
+  HR
 }
 
 model User {
@@ -54,20 +56,64 @@ model Page {
 
 /// Anonymous website analytics events. Never store contact-form fields here.
 model AnalyticsEvent {
-  id           String   @id @default(cuid())
-  name         String
-  path         String
-  section      String?
-  service      String?
-  referrer     String?
-  country      String?
-  city         String?
-  device       String?
-  visitorHash  String?
-  value        Int?
-  createdAt    DateTime @default(now())
+  id          String   @id @default(cuid())
+  name        String
+  path        String
+  section     String?
+  service     String?
+  referrer    String?
+  country     String?
+  city        String?
+  device      String?
+  visitorHash String?
+  value       Int?
+  createdAt   DateTime @default(now())
 
   @@index([createdAt])
   @@index([name, createdAt])
   @@index([visitorHash, createdAt])
+}
+
+enum ApplicationStatus {
+  NEW
+  REVIEWING
+  SHORTLISTED
+  REJECTED
+  HIRED
+}
+
+/// A submission against one careers.jobs[] entry in the site content document.
+/// jobId is a slug, not a foreign key: job posts live in the content JSON so
+/// editors can reorder them freely without orphaning applications.
+model JobApplication {
+  id          String            @id @default(cuid())
+  jobId       String
+  jobTitle    String
+  fullName    String
+  email       String
+  phone       String
+  coverLetter String            @db.Text
+  resumeUrl   String?
+  resumeName  String?
+  linkedin    String?
+  portfolio   String?
+  status      ApplicationStatus @default(NEW)
+  notes       String?           @db.Text
+  notifiedAt  DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  @@index([jobId, createdAt])
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
+
+/// Operational key/value settings. Deliberately separate from SiteDocument:
+/// that document is served publicly at /api/content, and these values
+/// (recruitment inbox address, CEO address) must never be exposed there.
+model Setting {
+  key       String   @id
+  value     String   @db.Text
+  updatedAt DateTime @updatedAt
+  updatedBy String?
 }
