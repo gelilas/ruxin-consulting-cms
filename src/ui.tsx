@@ -7,16 +7,23 @@ const control =
   'mt-1.5 w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none transition-colors placeholder:text-mute/70 focus:border-ruxin'
 
 export function Logo({ light = false, mark = 'red' }: { light?: boolean; mark?: 'red' | 'white' }) {
+  const isWhite = light || mark === 'white'
   return (
-    <span className="flex items-center gap-2.5">
-      <span className="relative flex size-7 items-center justify-center" aria-hidden="true">
-        <span className={`absolute inset-0 rounded-full border ${mark === 'white' ? 'border-white/80' : 'border-ruxin/70'}`} />
-        <span className={`size-2 rounded-full ${mark === 'white' ? 'bg-white' : 'bg-ruxin'}`} />
-      </span>
-      <span className="flex flex-col leading-none">
-        <span className={`font-heading text-[15px] font-bold tracking-[0.18em] ${light ? 'text-white' : 'text-ink'}`}>RUXIN</span>
-        <span className={`mt-1 font-mono text-[8px] tracking-[0.42em] ${light ? 'text-white/70' : 'text-ink/45'}`}>CONSULTING</span>
-      </span>
+    <span className="inline-flex shrink-0 items-center" role="img" aria-label="Ruxin Consulting">
+      <span
+        aria-hidden="true"
+        className={`block aspect-[2.262] h-9 shrink-0 bg-current ${isWhite ? 'text-white' : 'text-ruxin'}`}
+        style={{
+          maskImage: 'url(/brand/logo.svg)',
+          WebkitMaskImage: 'url(/brand/logo.svg)',
+          maskRepeat: 'no-repeat',
+          WebkitMaskRepeat: 'no-repeat',
+          maskPosition: 'left center',
+          WebkitMaskPosition: 'left center',
+          maskSize: 'contain',
+          WebkitMaskSize: 'contain',
+        }}
+      />
     </span>
   )
 }
@@ -48,11 +55,9 @@ export function Field({
   )
 }
 
-const websiteOrigin = 'http://localhost:5173'
-
 function previewSrc(value: string) {
   if (value.startsWith('http://') || value.startsWith('https://') || value.startsWith('/uploads/')) return value
-  if (value.startsWith('/')) return `${websiteOrigin}${value}`
+  // Site assets (/profile, /team, ...) are bundled in this app's public folder, so they resolve same-origin.
   return value
 }
 
@@ -86,9 +91,9 @@ export function ImageField({
     <div className="block text-sm">
       <span className="font-medium">{copy.label(label)}</span>
       <div className="mt-1.5 flex items-center gap-4">
-        <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden border border-ink/10 bg-white">
+        <div className="flex h-24 w-36 shrink-0 items-center justify-center overflow-hidden border border-ink/10 bg-white">
           {value ? (
-            <img src={previewSrc(value)} alt="" className="size-full object-contain" />
+            <img src={previewSrc(value)} alt="" className="size-full object-cover" />
           ) : (
             <span className="px-2 text-center font-mono text-[9px] uppercase tracking-[0.14em] text-mute">{copy.uiLabels['No image'] || 'No image'}</span>
           )}

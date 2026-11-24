@@ -495,6 +495,8 @@ function EditorBody({
       return <TeamEditor content={content} onChange={onChange} />
     case 'careers':
       return <CareersEditor content={content} onChange={onChange} />
+    case 'events':
+      return <EventsEditor content={content} onChange={onChange} />
     case 'insights':
       return <InsightsEditor content={content} onChange={onChange} />
     // case 'assistant':

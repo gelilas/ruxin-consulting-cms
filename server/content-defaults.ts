@@ -38,6 +38,18 @@ function migrateLegacyContent(value: unknown): unknown {
     else source.navLinks.splice(clientsIndex, 0, teamLink)
   }
 
+  // Events and Careers have dedicated pages (/events, /careers); restore their nav entries if missing.
+  if (Array.isArray(source.navLinks)) {
+    const links = source.navLinks
+    const has = (href: string) => links.some((link) => isPlainObject(link) && link.href === href)
+    const anchor = () => {
+      const i = links.findIndex((link) => isPlainObject(link) && link.href === '#clients')
+      return i === -1 ? links.length : i
+    }
+    if (!has('/events')) links.splice(anchor(), 0, { label: 'Events', href: '/events' })
+    if (!has('/careers')) links.splice(anchor(), 0, { label: 'Careers', href: '/careers' })
+  }
+
   return source
 }
 
