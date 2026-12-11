@@ -24,7 +24,10 @@ import { sections, type CmsUser, type ContentLocale, type SectionId, type SiteCo
 import { CmsLocaleProvider, useCmsCopy } from './i18n'
 import { Field, Logo } from './ui'
 
-const websiteUrl = 'http://localhost:5173'
+// The public site: the Vite dev server locally, the real domain once deployed.
+const websiteUrl = import.meta.env.DEV
+  ? 'http://localhost:5173'
+  : (import.meta.env.VITE_WEBSITE_URL as string | undefined) || 'https://ruxinconsulting.com'
 
 type NavId = SectionId | 'users'
 

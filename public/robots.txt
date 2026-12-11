@@ -1,0 +1,10 @@
+# Admin tool - not for search results.
+#
+# Crawling is deliberately NOT blocked here. A crawler that is forbidden from
+# fetching a page can never see its "noindex" instruction, and a blocked URL can
+# still be listed if anything links to it. Every response from this host carries
+# "X-Robots-Tag: noindex" and the HTML carries <meta name="robots" content="noindex">,
+# which is what actually keeps it out of Google.
+
+User-agent: *
+Allow: /

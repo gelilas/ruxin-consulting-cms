@@ -12,6 +12,7 @@ import { applicationRoutes } from './routes/applications'
 import { contentRoutes } from './routes/content'
 import { pagesRoutes } from './routes/pages'
 import { settingsRoutes } from './routes/settings'
+import { sitemapRoutes } from './routes/sitemap'
 import { uploadRoutes } from './routes/uploads'
 import { usersRoutes } from './routes/users'
 import type { AppVariables } from './middleware'
@@ -55,6 +56,7 @@ app.route('/api/users', usersRoutes)
 app.route('/api/pages', pagesRoutes)
 app.route('/api/applications', applicationRoutes)
 app.route('/api/settings', settingsRoutes)
+app.route('/', sitemapRoutes)
 
 const port = Number(process.env.API_PORT || 4001)
 
