@@ -226,6 +226,14 @@ export type RecruitmentSettingsResponse = {
 export const CONTACT_STATUSES = ['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as const
 export type ContactStatus = (typeof CONTACT_STATUSES)[number]
 
+export type ContactReply = {
+  id: string
+  subject: string
+  body: string
+  sentBy: string
+  createdAt: string
+}
+
 export type ContactMessage = {
   id: string
   name: string
@@ -239,6 +247,7 @@ export type ContactMessage = {
   notifiedAt: string | null
   createdAt: string
   updatedAt: string
+  replies: ContactReply[]
 }
 
 export type ContactMessagesResponse = {

@@ -135,6 +135,8 @@ export const api = {
     request<ContactMessagesResponse>(`/api/contact${status ? `?status=${status}` : ''}`),
   updateContactMessage: (id: string, body: { status?: ContactStatus; notes?: string }) =>
     request<{ message: ContactMessage }>(`/api/contact/${id}`, { method: 'PATCH', body: JSON.stringify(body) }),
+  replyContactMessage: (id: string, body: { subject: string; body: string }) =>
+    request<{ message: ContactMessage }>(`/api/contact/${id}/reply`, { method: 'POST', body: JSON.stringify(body) }),
   deleteContactMessage: (id: string) => request(`/api/contact/${id}`, { method: 'DELETE' }),
   recruitmentSettings: () => request<RecruitmentSettingsResponse>('/api/settings/recruitment'),
   saveRecruitmentSettings: (settings: RecruitmentSettings) =>

@@ -139,7 +139,22 @@ model ContactMessage {
   notifiedAt DateTime?
   createdAt  DateTime      @default(now())
   updatedAt  DateTime      @updatedAt
+  replies    ContactReply[]
 
   @@index([status, createdAt])
   @@index([createdAt])
+}
+
+/// A reply sent from the CMS to a contact-form visitor, kept as a thread so
+/// staff can see what was already answered.
+model ContactReply {
+  id        String         @id @default(cuid())
+  messageId String
+  message   ContactMessage @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  subject   String
+  body      String         @db.Text
+  sentBy    String
+  createdAt DateTime       @default(now())
+
+  @@index([messageId, createdAt])
 }

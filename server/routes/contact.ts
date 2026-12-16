@@ -3,6 +3,7 @@ import { z } from 'zod'
 import { prisma } from '../db'
 import { sendMail } from '../mailer'
 import { requireAuth, requireRoles, type AppVariables } from '../middleware'
+import { getRecruitmentSettings, notificationRecipients } from '../settings'
 import { looksLikeSqlInjection } from '../validation'
 
 const CONTACT_STATUSES = ['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as const
@@ -64,10 +65,12 @@ contactRoutes.post('/', async (c) => {
   })
 
   // The saved row is the source of truth; a mail failure must not fail the request.
-  const recipients = (process.env.CONTACT_NOTIFY_EMAIL || '')
-    .split(',')
+  // Same recipients as job applications (CEO + CC in Recruitment settings);
+  // CONTACT_NOTIFY_EMAIL stays as an optional extra.
+  const settings = await getRecruitmentSettings()
+  const recipients = [...notificationRecipients(settings), ...(process.env.CONTACT_NOTIFY_EMAIL || '').split(',')]
     .map((value) => value.trim())
-    .filter(Boolean)
+    .filter((value, index, all) => value && all.indexOf(value) === index)
   let notified = false
   if (recipients.length > 0) {
     const result = await sendMail({
@@ -114,7 +117,13 @@ contactRoutes.get('/', requireAuth, requireRoles('ADMIN', 'EDITOR'), async (c) =
   const where = status ? { status } : {}
 
   const [messages, total, counts] = await Promise.all([
-    prisma.contactMessage.findMany({ where, orderBy: { createdAt: 'desc' }, take, skip }),
+    prisma.contactMessage.findMany({
+      where,
+      orderBy: { createdAt: 'desc' },
+      take,
+      skip,
+      include: { replies: { orderBy: { createdAt: 'asc' } } },
+    }),
     prisma.contactMessage.count({ where }),
     prisma.contactMessage.groupBy({ by: ['status'], _count: { _all: true } }),
   ])
@@ -138,11 +147,71 @@ contactRoutes.patch('/:id', requireAuth, requireRoles('ADMIN', 'EDITOR'), async 
 
   const message = await prisma.contactMessage.update({
     where: { id },
+    include: { replies: { orderBy: { createdAt: 'asc' } } },
     data: {
       ...(parsed.data.status ? { status: parsed.data.status as ContactStatus } : {}),
       ...(parsed.data.notes !== undefined ? { notes: parsed.data.notes } : {}),
     },
   })
+  return c.json({ ok: true, message })
+})
+
+const replySchema = z.object({
+  subject: z.string().trim().min(1, 'Add a subject.').max(200, 'Subject is too long.'),
+  body: z.string().trim().min(2, 'Write a reply first.').max(8000, 'Reply is too long.'),
+})
+
+/**
+ * Reply to a visitor from inside the CMS. Sent through the server's SMTP
+ * mailbox; Reply-To is the company address so the visitor's answer lands in a
+ * real inbox. The reply is recorded (and status set to REPLIED) only after the
+ * mail was accepted, so "Replied" never lies.
+ */
+contactRoutes.post('/:id/reply', requireAuth, requireRoles('ADMIN', 'EDITOR'), async (c) => {
+  const id = c.req.param('id')
+  if (!/^[a-z0-9]{1,64}$/i.test(id)) return c.json({ error: 'Invalid id.' }, 400)
+  const parsed = replySchema.safeParse(await c.req.json().catch(() => null))
+  if (!parsed.success) return c.json({ error: parsed.error.issues[0]?.message || 'Check the reply.' }, 400)
+
+  const existing = await prisma.contactMessage.findUnique({ where: { id } })
+  if (!existing) return c.json({ error: 'Message not found.' }, 404)
+
+  const user = c.get('user')
+  const settings = await getRecruitmentSettings()
+  const quoted = existing.message
+    .split('\n')
+    .map((line) => `> ${line}`)
+    .join('\n')
+
+  const result = await sendMail({
+    to: [existing.email],
+    subject: parsed.data.subject,
+    replyTo: settings.ceoEmail || undefined,
+    text: [
+      parsed.data.body,
+      '',
+      '--',
+      'Ruxin Consulting',
+      '',
+      `On ${existing.createdAt.toISOString().slice(0, 10)}, ${existing.name} wrote:`,
+      quoted,
+    ].join('\n'),
+  })
+  if (!result.sent) {
+    console.error('Contact reply not sent:', result.error || result.skipped)
+    return c.json({ error: `The reply could not be sent: ${result.error || result.skipped || 'unknown error'}` }, 502)
+  }
+
+  const [, message] = await prisma.$transaction([
+    prisma.contactReply.create({
+      data: { messageId: id, subject: parsed.data.subject, body: parsed.data.body, sentBy: user.email },
+    }),
+    prisma.contactMessage.update({
+      where: { id },
+      data: { status: 'REPLIED' },
+      include: { replies: { orderBy: { createdAt: 'asc' } } },
+    }),
+  ])
   return c.json({ ok: true, message })
 })
 

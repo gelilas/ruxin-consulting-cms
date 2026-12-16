@@ -1,7 +1,6 @@
 import { ExternalLink, LogOut, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AnalyticsDashboard } from './analytics'
-import { MessagesInbox } from './messages'
 import { ApplicationsInbox, RecruitmentSettingsEditor } from './applications'
 import { MessagesInbox } from './messages'
 import { api } from './api'
@@ -236,8 +235,6 @@ function Editor({
       ? 'Contact messages'
     : isApplications
       ? 'Job applications'
-      : isMessages
-        ? copy.sectionLabels.messages
       : isRecruitment
         ? 'Recruitment settings'
         : copy.sectionLabels[section as SectionId]
@@ -341,8 +338,6 @@ function Editor({
           <MessagesInbox onAuthLost={onAuthLost} />
         ) : isApplications ? (
           <ApplicationsInbox onAuthLost={onAuthLost} />
-        ) : isMessages ? (
-          <MessagesInbox onAuthLost={onAuthLost} />
         ) : isRecruitment ? (
           <RecruitmentSettingsEditor onAuthLost={onAuthLost} />
         ) : !content || contentLocale !== locale ? (
