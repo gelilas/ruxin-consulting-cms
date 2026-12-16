@@ -117,3 +117,29 @@ model Setting {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+enum ContactStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+/// A message sent through the public website's contact form.
+model ContactMessage {
+  id         String        @id @default(cuid())
+  name       String
+  email      String
+  phone      String?
+  company    String?
+  service    String?
+  message    String        @db.Text
+  status     ContactStatus @default(NEW)
+  notes      String?       @db.Text
+  notifiedAt DateTime?
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdAt])
+}
