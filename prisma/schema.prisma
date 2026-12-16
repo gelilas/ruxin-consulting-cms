@@ -117,3 +117,21 @@ model Setting {
   updatedAt DateTime @updatedAt
   updatedBy String?
 }
+
+/// Messages from the public "Start a conversation" form. Saved before any
+/// email is attempted, so a mail outage never loses an enquiry.
+model ContactMessage {
+  id         String    @id @default(cuid())
+  name       String
+  email      String
+  phone      String?
+  company    String?
+  service    String?
+  message    String    @db.Text
+  read       Boolean   @default(false)
+  notifiedAt DateTime?
+  createdAt  DateTime  @default(now())
+
+  @@index([read, createdAt])
+  @@index([createdAt])
+}

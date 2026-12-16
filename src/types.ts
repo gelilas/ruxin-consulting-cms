@@ -174,6 +174,7 @@ export const sections = [
   ['careers', 'Careers'],
   ['events', 'Events'],
   ['applications', 'Applications'],
+  ['messages', 'Messages'],
   ['recruitment', 'Recruitment settings'],
   ['insights', 'Insights'],
   // ['assistant', 'Assistant (paused)'], // Chatbot CMS controls paused.
@@ -220,3 +221,18 @@ export type RecruitmentSettingsResponse = {
   settings: RecruitmentSettings
   smtpConfigured: boolean
 }
+
+export type ContactMessage = {
+  id: string
+  name: string
+  email: string
+  phone: string | null
+  company: string | null
+  service: string | null
+  message: string
+  read: boolean
+  notifiedAt: string | null
+  createdAt: string
+}
+
+export type ContactMessagesResponse = { messages: ContactMessage[]; unread: number }

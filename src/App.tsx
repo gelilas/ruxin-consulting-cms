@@ -2,6 +2,7 @@ import { ExternalLink, LogOut, Save, Trash2 } from 'lucide-react'
 import { useEffect, useState, type FormEvent } from 'react'
 import { AnalyticsDashboard } from './analytics'
 import { ApplicationsInbox, RecruitmentSettingsEditor } from './applications'
+import { MessagesInbox } from './messages'
 import { api } from './api'
 import {
   AboutEditor,
@@ -163,7 +164,8 @@ function Editor({
   // Screens backed by their own API, not the site content document.
   const isApplications = section === 'applications'
   const isRecruitment = section === 'recruitment'
-  const isStandalone = isUsers || isAnalytics || isApplications || isRecruitment
+  const isMessages = section === 'messages'
+  const isStandalone = isUsers || isAnalytics || isApplications || isRecruitment || isMessages
 
   const changeLocale = (next: ContentLocale) => {
     if (next === locale) return
@@ -231,6 +233,8 @@ function Editor({
     ? copy.users
     : isApplications
       ? 'Job applications'
+      : isMessages
+        ? copy.sectionLabels.messages
       : isRecruitment
         ? 'Recruitment settings'
         : copy.sectionLabels[section as SectionId]
@@ -332,6 +336,8 @@ function Editor({
           <AnalyticsDashboard />
         ) : isApplications ? (
           <ApplicationsInbox onAuthLost={onAuthLost} />
+        ) : isMessages ? (
+          <MessagesInbox onAuthLost={onAuthLost} />
         ) : isRecruitment ? (
           <RecruitmentSettingsEditor onAuthLost={onAuthLost} />
         ) : !content || contentLocale !== locale ? (

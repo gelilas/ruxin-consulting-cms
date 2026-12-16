@@ -1,6 +1,7 @@
 import type {
   AnalyticsSummary,
   ApplicationsResponse,
+  ContactMessagesResponse,
   ApplicationStatus,
   CmsUser,
   JobApplication,
@@ -128,6 +129,10 @@ export const api = {
       body: JSON.stringify(body),
     }),
   deleteApplication: (id: string) => request(`/api/applications/${id}`, { method: 'DELETE' }),
+  contactMessages: () => request<ContactMessagesResponse>('/api/contact'),
+  markContactMessage: (id: string, read: boolean) =>
+    request(`/api/contact/${id}`, { method: 'PATCH', body: JSON.stringify({ read }) }),
+  deleteContactMessage: (id: string) => request(`/api/contact/${id}`, { method: 'DELETE' }),
   recruitmentSettings: () => request<RecruitmentSettingsResponse>('/api/settings/recruitment'),
   saveRecruitmentSettings: (settings: RecruitmentSettings) =>
     request<RecruitmentSettingsResponse>('/api/settings/recruitment', {
