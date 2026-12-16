@@ -118,20 +118,28 @@ model Setting {
   updatedBy String?
 }
 
-/// Messages from the public "Start a conversation" form. Saved before any
-/// email is attempted, so a mail outage never loses an enquiry.
+enum ContactStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+}
+
+/// A message sent through the public website's contact form.
 model ContactMessage {
-  id         String    @id @default(cuid())
+  id         String        @id @default(cuid())
   name       String
   email      String
   phone      String?
   company    String?
   service    String?
-  message    String    @db.Text
-  read       Boolean   @default(false)
+  message    String        @db.Text
+  status     ContactStatus @default(NEW)
+  notes      String?       @db.Text
   notifiedAt DateTime?
-  createdAt  DateTime  @default(now())
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
 
-  @@index([read, createdAt])
+  @@index([status, createdAt])
   @@index([createdAt])
 }

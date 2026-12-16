@@ -2,7 +2,21 @@ import { Mail, Phone, RefreshCw, Trash2 } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { api, ApiError } from './api'
 import { useToast } from './toast'
-import type { ContactMessage } from './types'
+import { CONTACT_STATUSES, type ContactMessage, type ContactStatus } from './types'
+
+const statusLabel: Record<ContactStatus, string> = {
+  NEW: 'New',
+  READ: 'Read',
+  REPLIED: 'Replied',
+  ARCHIVED: 'Archived',
+}
+
+const statusStyle: Record<ContactStatus, string> = {
+  NEW: 'bg-ruxin text-white',
+  READ: 'bg-ink/10 text-ink',
+  REPLIED: 'bg-ruxin/15 text-ruxin',
+  ARCHIVED: 'bg-ink/5 text-mute',
+}
 
 function formatDate(value: string) {
   const date = new Date(value)
@@ -13,7 +27,8 @@ function formatDate(value: string) {
 export function MessagesInbox({ onAuthLost }: { onAuthLost: () => void }) {
   const toast = useToast()
   const [messages, setMessages] = useState<ContactMessage[]>([])
-  const [unread, setUnread] = useState(0)
+  const [counts, setCounts] = useState<Partial<Record<ContactStatus, number>>>({})
+  const [filter, setFilter] = useState<ContactStatus | 'ALL'>('ALL')
   const [openId, setOpenId] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -22,131 +37,213 @@ export function MessagesInbox({ onAuthLost }: { onAuthLost: () => void }) {
     setLoading(true)
     setError('')
     try {
-      const data = await api.contactMessages()
+      const data = await api.contactMessages(filter === 'ALL' ? undefined : filter)
       setMessages(data.messages)
-      setUnread(data.unread)
+      setCounts(data.counts)
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) onAuthLost()
       setError(err instanceof Error ? err.message : 'Could not load messages.')
     } finally {
       setLoading(false)
     }
-  }, [onAuthLost])
+  }, [filter, onAuthLost])
 
   useEffect(() => {
     void load()
   }, [load])
 
-  const open = async (item: ContactMessage) => {
-    const next = openId === item.id ? null : item.id
-    setOpenId(next)
-    if (next && !item.read) {
-      try {
-        await api.markContactMessage(item.id, true)
-        setMessages((list) => list.map((m) => (m.id === item.id ? { ...m, read: true } : m)))
-        setUnread((n) => Math.max(0, n - 1))
-      } catch {
-        /* opening still works if marking fails */
-      }
+  const update = async (id: string, patch: { status?: ContactStatus; notes?: string }) => {
+    try {
+      const { message } = await api.updateContactMessage(id, patch)
+      setMessages((list) => list.map((item) => (item.id === id ? message : item)))
+      if (patch.status) void load()
+      else toast.success('Message updated.')
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not update message.')
     }
   }
 
-  const remove = async (item: ContactMessage) => {
-    if (!confirm(`Delete the message from ${item.name}? This cannot be undone.`)) return
+  const open = (message: ContactMessage) => {
+    const closing = openId === message.id
+    setOpenId(closing ? null : message.id)
+    if (!closing && message.status === 'NEW') void update(message.id, { status: 'READ' })
+  }
+
+  const remove = async (id: string) => {
+    if (!window.confirm('Delete this message permanently? This cannot be undone.')) return
     try {
-      await api.deleteContactMessage(item.id)
+      await api.deleteContactMessage(id)
+      setMessages((list) => list.filter((item) => item.id !== id))
+      setOpenId(null)
+      void load()
       toast.success('Message deleted.')
-      await load()
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not delete the message.')
+      toast.error(err instanceof Error ? err.message : 'Could not delete message.')
     }
   }
+
+  const total = Object.values(counts).reduce((sum, value) => sum + (value ?? 0), 0)
 
   return (
-    <div>
-      <div className="mb-5 flex items-center justify-between gap-4">
-        <p className="text-sm text-mute">
-          {messages.length} message{messages.length === 1 ? '' : 's'}
-          {unread > 0 ? ` · ${unread} unread` : ''}. Sent from the website contact form.
-        </p>
+    <div className="grid gap-5">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h2 className="text-lg font-semibold">Contact messages</h2>
+          <p className="mt-1 text-sm text-mute">
+            {total} total{counts.NEW ? ` · ${counts.NEW} new` : ''}
+          </p>
+        </div>
         <button
           type="button"
           onClick={() => void load()}
-          className="inline-flex h-9 items-center gap-2 rounded-full border border-ink/15 px-3 text-[13px] text-ink/70 hover:bg-white"
+          className="inline-flex items-center gap-2 rounded-full border border-ink/15 px-4 py-2 text-sm transition-colors hover:border-ruxin hover:text-ruxin"
         >
-          <RefreshCw className={`size-3.5 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className="size-4" aria-hidden="true" />
           Refresh
         </button>
+      </header>
+
+      <div className="flex flex-wrap gap-2">
+        {(['ALL', ...CONTACT_STATUSES] as const).map((value) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setFilter(value)}
+            className={`rounded-full border px-4 py-1.5 text-sm transition-colors ${
+              filter === value ? 'border-ruxin bg-ruxin text-white' : 'border-ink/15 text-mute hover:text-ink'
+            }`}
+          >
+            {value === 'ALL' ? 'All' : statusLabel[value]}
+            {value !== 'ALL' && counts[value] ? ` (${counts[value]})` : ''}
+          </button>
+        ))}
       </div>
 
-      {error && <p className="mb-4 text-sm text-ruxin">{error}</p>}
-      {!loading && !error && messages.length === 0 && (
-        <p className="rounded-md border border-dashed border-ink/15 p-8 text-center text-sm text-mute">
-          No messages yet.
-        </p>
-      )}
+      {error ? <p className="rounded-md bg-ruxin/10 px-4 py-3 text-sm text-ruxin">{error}</p> : null}
 
-      <ul className="space-y-3">
-        {messages.map((item) => {
-          const isOpen = openId === item.id
-          return (
-            <li key={item.id} className="rounded-md border border-ink/10 bg-white">
-              <button
-                type="button"
-                onClick={() => void open(item)}
-                className="flex w-full items-start justify-between gap-4 px-4 py-3 text-left"
-              >
-                <span className="min-w-0">
-                  <span className="flex items-center gap-2">
-                    {!item.read && <span className="size-2 shrink-0 rounded-full bg-ruxin" aria-label="Unread" />}
-                    <span className={`truncate text-sm ${item.read ? 'text-ink/80' : 'font-semibold text-ink'}`}>{item.name}</span>
-                    {item.service && (
-                      <span className="shrink-0 rounded-full bg-ink/5 px-2 py-0.5 text-[11px] text-ink/60">{item.service}</span>
-                    )}
+      {loading ? (
+        <p className="py-10 text-center font-mono text-[11px] uppercase tracking-[0.22em] text-mute">Loading</p>
+      ) : messages.length === 0 ? (
+        <p className="border border-dashed border-ink/15 px-5 py-12 text-center text-sm text-mute">
+          No messages{filter === 'ALL' ? ' yet' : ` with status “${statusLabel[filter]}”`}.
+        </p>
+      ) : (
+        <ul className="grid gap-2">
+          {messages.map((message) => (
+            <li key={message.id}>
+              <article className="border border-ink/10 bg-cream">
+                <button
+                  type="button"
+                  onClick={() => open(message)}
+                  className="flex w-full flex-wrap items-center justify-between gap-3 px-5 py-4 text-left"
+                  aria-expanded={openId === message.id}
+                >
+                  <span className="min-w-0">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-semibold">{message.name}</span>
+                      <span className={`rounded-full px-2 py-0.5 font-mono text-[9px] uppercase tracking-[0.14em] ${statusStyle[message.status]}`}>
+                        {statusLabel[message.status]}
+                      </span>
+                    </span>
+                    <span className="mt-1 block truncate text-xs text-mute">
+                      {message.service ? `${message.service} · ` : ''}
+                      {formatDate(message.createdAt)}
+                    </span>
                   </span>
-                  <span className="mt-1 block truncate text-[13px] text-mute">{item.message}</span>
-                </span>
-                <span className="shrink-0 text-[12px] text-mute">{formatDate(item.createdAt)}</span>
-              </button>
-              {isOpen && (
-                <div className="border-t border-ink/10 px-4 py-4 text-sm">
-                  <div className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px] text-ink/70">
-                    <a href={`mailto:${item.email}`} className="inline-flex items-center gap-1.5 hover:text-ruxin">
-                      <Mail className="size-3.5" />
-                      {item.email}
-                    </a>
-                    {item.phone && (
-                      <a href={`tel:${item.phone}`} className="inline-flex items-center gap-1.5 hover:text-ruxin">
-                        <Phone className="size-3.5" />
-                        {item.phone}
-                      </a>
-                    )}
-                    {item.company && <span>{item.company}</span>}
-                    <span>{item.notifiedAt ? 'Emailed to team' : 'Not emailed'}</span>
-                  </div>
-                  <p className="whitespace-pre-wrap leading-relaxed text-ink">{item.message}</p>
-                  <div className="mt-4 flex gap-3">
-                    <a
-                      href={`mailto:${item.email}?subject=${encodeURIComponent('Re: your enquiry to Ruxin Consulting')}`}
-                      className="inline-flex h-9 items-center rounded-full bg-ink px-4 text-[13px] text-white"
-                    >
-                      Reply
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => void remove(item)}
-                      className="inline-flex h-9 items-center gap-2 rounded-full border border-ink/15 px-4 text-[13px] text-ink/70 hover:bg-cream"
-                    >
-                      <Trash2 className="size-3.5" />
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              )}
+                  <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.14em] text-mute">
+                    {openId === message.id ? 'Hide' : 'Open'}
+                  </span>
+                </button>
+
+                {openId === message.id ? (
+                  <MessageDetail
+                    message={message}
+                    onUpdate={(patch) => void update(message.id, patch)}
+                    onDelete={() => void remove(message.id)}
+                  />
+                ) : null}
+              </article>
             </li>
-          )
-        })}
-      </ul>
+          ))}
+        </ul>
+      )}
+    </div>
+  )
+}
+
+function MessageDetail({
+  message,
+  onUpdate,
+  onDelete,
+}: {
+  message: ContactMessage
+  onUpdate: (patch: { status?: ContactStatus; notes?: string }) => void
+  onDelete: () => void
+}) {
+  const [notes, setNotes] = useState(message.notes ?? '')
+  useEffect(() => setNotes(message.notes ?? ''), [message.id, message.notes])
+
+  return (
+    <div className="grid gap-5 border-t border-ink/10 px-5 py-5">
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid gap-2 text-sm">
+          <a href={`mailto:${message.email}`} className="flex items-center gap-2 text-ruxin hover:underline">
+            <Mail className="size-3.5" aria-hidden="true" />
+            {message.email}
+          </a>
+          {message.phone ? (
+            <a href={`tel:${message.phone}`} className="flex items-center gap-2 text-ink">
+              <Phone className="size-3.5" aria-hidden="true" />
+              {message.phone}
+            </a>
+          ) : null}
+          {message.company ? <p className="text-ink/70">{message.company}</p> : null}
+        </div>
+        <label className="block text-sm">
+          <span className="font-medium">Status</span>
+          <select
+            value={message.status}
+            onChange={(event) => onUpdate({ status: event.target.value as ContactStatus })}
+            className="mt-1.5 w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ruxin"
+          >
+            {CONTACT_STATUSES.map((status) => (
+              <option key={status} value={status}>
+                {statusLabel[status]}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <div>
+        <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-mute">Message</p>
+        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-ink/80">{message.message}</p>
+      </div>
+
+      <label className="block text-sm">
+        <span className="font-medium">Internal notes</span>
+        <textarea
+          value={notes}
+          onChange={(event) => setNotes(event.target.value)}
+          rows={3}
+          className="mt-1.5 w-full rounded-md border border-ink/10 bg-white px-3 py-2 text-sm outline-none focus:border-ruxin"
+        />
+      </label>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <button
+          type="button"
+          disabled={notes === (message.notes ?? '')}
+          onClick={() => onUpdate({ notes })}
+          className="rounded-full bg-ruxin px-4 py-2 text-sm font-medium text-white disabled:opacity-40"
+        >
+          Save notes
+        </button>
+        <button type="button" onClick={onDelete} className="inline-flex items-center gap-2 text-sm text-mute hover:text-ruxin">
+          <Trash2 className="size-4" aria-hidden="true" />
+          Delete
+        </button>
+      </div>
     </div>
   )
 }

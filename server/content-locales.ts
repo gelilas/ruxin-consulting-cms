@@ -7,7 +7,7 @@ export const starterLocales: Record<'am' | 'zh', Record<string, unknown>> = {
   am: {
     company: {
       tagline: 'በየደረጃው የእርስዎ አጋር።',
-      location: 'ቦሌ ሩዋንዳ፣ ፉድ ህንፃ፣ ቢሮ 301፣ አዲስ አበባ',
+      location: 'ሩዋንዳ ጎዳና፣ አዲስ አበባ',
     },
     navLinks: [
       { label: 'ስለ እኛ' },
@@ -134,7 +134,7 @@ export const starterLocales: Record<'am' | 'zh', Record<string, unknown>> = {
   zh: {
     company: {
       tagline: '每一步，都是您的合作伙伴。',
-      location: '埃塞俄比亚亚的斯亚贝巴博莱卢旺达区 Fuad 大厦 301 室',
+      location: '埃塞俄比亚亚的斯亚贝巴卢旺达街',
     },
     navLinks: [
       { label: '关于我们' },

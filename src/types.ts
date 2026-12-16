@@ -173,6 +173,7 @@ export const sections = [
   ['team', 'Team'],
   ['careers', 'Careers'],
   ['events', 'Events'],
+  ['messages', 'Messages'],
   ['applications', 'Applications'],
   ['messages', 'Messages'],
   ['recruitment', 'Recruitment settings'],
@@ -222,6 +223,9 @@ export type RecruitmentSettingsResponse = {
   smtpConfigured: boolean
 }
 
+export const CONTACT_STATUSES = ['NEW', 'READ', 'REPLIED', 'ARCHIVED'] as const
+export type ContactStatus = (typeof CONTACT_STATUSES)[number]
+
 export type ContactMessage = {
   id: string
   name: string
@@ -230,9 +234,15 @@ export type ContactMessage = {
   company: string | null
   service: string | null
   message: string
-  read: boolean
+  status: ContactStatus
+  notes: string | null
   notifiedAt: string | null
   createdAt: string
+  updatedAt: string
 }
 
-export type ContactMessagesResponse = { messages: ContactMessage[]; unread: number }
+export type ContactMessagesResponse = {
+  messages: ContactMessage[]
+  total: number
+  counts: Partial<Record<ContactStatus, number>>
+}
